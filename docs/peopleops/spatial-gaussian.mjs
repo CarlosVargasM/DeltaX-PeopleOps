@@ -2,8 +2,8 @@
 export const FIELDS=['x','y','z','f_dc_0','f_dc_1','f_dc_2','opacity','scale_0','scale_1','scale_2','rot_0','rot_1','rot_2','rot_3'];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function parseGaussian(buffer){
- if(!(buffer instanceof ArrayBuffer)||buffer.byteLength>32000000)throw Error('size');
- const bytes=new Uint8Array(buffer),limit=Math.min(bytes.length,16384);
+ if(!(buffer instanceof ArrayBuffer))throw Error('size');
+ const bytes=new Uint8Array(buffer),limit=bytes.length;
  let end=0;const marker='end_header';
  for(let i=0;i+marker.length<limit;i++){if(i&&bytes[i-1]!==10)continue;if(!Array.from(marker).every((c,j)=>bytes[i+j]===c.charCodeAt(0)))continue;let j=i+marker.length;if(bytes[j]===13)j++;if(bytes[j]===10){end=j+1;break}}
  if(!end)throw Error('header');
@@ -16,7 +16,7 @@ export function parseGaussian(buffer){
  if(!seen||!property||fields.includes(property[1])||!(/^(?:x|y|z|nx|ny|nz|f_dc_[012]|f_rest_[0-9]+|opacity|scale_[012]|rot_[0-3])$/.test(property[1])))throw Error('property');
  fields.push(property[1]);
  }
- if(!Number.isSafeInteger(count)||count<1||count>100000||fields.length>80||FIELDS.some(f=>!fields.includes(f))||end+4*fields.length*count!==bytes.length)throw Error('layout');
+ if(!Number.isSafeInteger(count)||count<1||fields.length>80||FIELDS.some(f=>!fields.includes(f))||end+4*fields.length*count!==bytes.length)throw Error('layout');
  const data=new DataView(buffer),idx=FIELDS.map(f=>fields.indexOf(f)),splats=[];
  for(let i=0;i<count;i++){
  const row=fields.map((_,j)=>data.getFloat32(end+4*(i*fields.length+j),true));
@@ -30,7 +30,7 @@ export function parseGaussian(buffer){
  }
  return {splats,count,shHigher:fields.some(f=>f.startsWith('f_rest_'))};
 }
-export function sampleSplats(splats,max=6000){if(splats.length<=max)return splats;return Array.from({length:max},(_,i)=>splats[Math.floor(i*splats.length/max)])}
+export function sampleSplats(splats,max=Infinity){if(splats.length<=max)return splats;return Array.from({length:max},(_,i)=>splats[Math.floor(i*splats.length/max)])}
 export function projectSplat(s,center,yaw,pitch,scale,w,h){
  const c=Math.cos(yaw),sn=Math.sin(yaw),a=Math.cos(pitch),b=Math.sin(pitch);
  const u=[c,0,-sn],v=[b*sn,-a,b*c],depth=[a*sn,b,a*c],p=[s.x-center.x,s.y-center.y,s.z-center.z];
