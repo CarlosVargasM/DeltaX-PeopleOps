@@ -23,6 +23,7 @@ public final class MainActivity extends Activity {
     private final Handler ui=new Handler(Looper.getMainLooper());
     private TextView status,contacts,history,notice;private EditText composer;private Spinner recipient;private ScrollView scroll;
     private Button start,stop,choose,send;private final ArrayList<String> addresses=new ArrayList<>();
+    private static final int PAGE=200;private int shown=PAGE;private String historyKey="";private Button older;
     private String lastHistory="";private boolean foreground=false;
     private FieldTorch torch;private Button torchButton;private FieldMap fieldMap;private LinearLayout chatPanel;private Button pinButton,chatButton;private TextView mapStatus;private LocationManager locationManager;private LocationListener locationListener;
     private boolean es(){return !Locale.getDefault().getLanguage().equals("en");}
@@ -58,7 +59,8 @@ public final class MainActivity extends Activity {
         start=button(t("Activar","Start"),this::activate);tools.addView(start,new LinearLayout.LayoutParams(0,-2,1));
         stop=button(t("Detener","Stop"),this::deactivate);tools.addView(stop,new LinearLayout.LayoutParams(0,-2,1));chatPanel.addView(tools);
         status=text("",14);contacts=text("",13);chatPanel.addView(status);chatPanel.addView(contacts);
-        recipient=new Spinner(this);chatPanel.addView(recipient);recipient.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int i,long id){refreshHistory();}public void onNothingSelected(AdapterView<?> p){}});
+        recipient=new Spinner(this);chatPanel.addView(recipient);recipient.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int i,long id){shown=PAGE;refreshHistory();}public void onNothingSelected(AdapterView<?> p){}});
+        older=button(t("Mensajes anteriores","Earlier messages"),this::showOlder);older.setVisibility(View.GONE);chatPanel.addView(older);
         history=text("",15);history.setTextIsSelectable(true);scroll=new ScrollView(this);scroll.addView(history);chatPanel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         composer=new EditText(this);composer.setHint(t("Escribir mensaje…","Write message…"));composer.setTextColor(Color.WHITE);composer.setHintTextColor(Color.LTGRAY);composer.setMinLines(1);composer.setMaxLines(3);composer.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(Wire.MAX_TEXT)});chatPanel.addView(composer);
         send=button(t("Enviar por Bluetooth","Send via Bluetooth"),this::enqueue);chatPanel.addView(send);
@@ -102,8 +104,8 @@ public final class MainActivity extends Activity {
         List<BluetoothDevice> devices=new ArrayList<>(adapter.getBondedDevices());devices.sort(Comparator.comparing(BluetoothDevice::getAddress));
         if(devices.isEmpty()){toast(t("Empareja el otro celular primero","Pair the other phone first"));return;}
         String[] labels=devices.stream().map(this::name).toArray(String[]::new);boolean[] flags=new boolean[devices.size()];for(int i=0;i<flags.length;i++)flags[i]=selected.containsKey(devices.get(i).getAddress());
-        new AlertDialog.Builder(this).setTitle(t("Autorizar contactos Bluetooth (máx. 8)","Authorize Bluetooth contacts (max 8)")).setMultiChoiceItems(labels,flags,(d,i,on)->flags[i]=on)
-            .setPositiveButton(t("Aceptar","OK"),(d,w)->{int n=0;for(boolean f:flags)if(f)n++;if(n>8){toast(t("Máximo 8 contactos","Maximum 8 contacts"));return;}selected.clear();for(int i=0;i<flags.length;i++)if(flags[i])selected.put(devices.get(i).getAddress(),devices.get(i));rebuildRecipients();refresh();})
+        new AlertDialog.Builder(this).setTitle(t("Autorizar contactos Bluetooth","Authorize Bluetooth contacts")).setMultiChoiceItems(labels,flags,(d,i,on)->flags[i]=on)
+            .setPositiveButton(t("Aceptar","OK"),(d,w)->{selected.clear();for(int i=0;i<flags.length;i++)if(flags[i])selected.put(devices.get(i).getAddress(),devices.get(i));rebuildRecipients();refresh();})
             .setNegativeButton(t("Cancelar","Cancel"),null).show();
     }
     private void rebuildRecipients(){
@@ -121,14 +123,23 @@ public final class MainActivity extends Activity {
         if(selected.isEmpty())return;String body=composer.getText().toString().trim();if(!Wire.validText(body)){toast(t("Escribe un mensaje válido","Enter a valid message"));return;}
         String peer=activePeer();try{store.enqueue(peer==null?selected.keySet():Collections.singletonList(peer),body);composer.setText("");refresh();}catch(Exception e){toast(t("No se pudo guardar el mensaje","Message could not be saved"));}
     }
-    private void refreshHistory(){
-        if(history==null||store==null)return;StringBuilder b=new StringBuilder();
-        try{for(ChatStore.Row r:store.history(activePeer())){
+    /** Adds one more page above and keeps the reading position. */
+    private void showOlder(){
+        int fromBottom=history.getHeight()-scroll.getScrollY();shown+=PAGE;
+        history.addOnLayoutChangeListener(new View.OnLayoutChangeListener(){public void onLayoutChange(View v,int l,int top,int r,int bottom,int ol,int ot,int or,int ob){v.removeOnLayoutChangeListener(this);scroll.scrollTo(0,Math.max(0,bottom-top-fromBottom));}});
+        refreshHistory(false);
+    }
+    private void refreshHistory(){refreshHistory(true);}
+    private void refreshHistory(boolean toEnd){
+        if(history==null||store==null)return;StringBuilder b=new StringBuilder();String peer=activePeer(),key="";
+        try{key=peer+"|"+shown+"|"+selected.keySet()+"|"+store.revision();if(key.equals(historyKey))return;
+            older.setVisibility(store.historyCount(peer)>shown?View.VISIBLE:View.GONE);
+            for(ChatStore.Row r:store.history(peer,shown)){
             String who=selected.containsKey(r.peer())?name(selected.get(r.peer())):r.peer().substring(Math.max(0,r.peer().length()-5));
             b.append(r.outbound()?t("Yo → ","Me → "):"← ").append(who).append("  ·  ").append(DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(r.time()))).append('\n').append(r.type()==Wire.MARKER?t("Marca: ","Marker: ")+r.body():r.body());
             if(r.outbound())b.append(r.delivered()?t("  ✓ Recibido","  ✓ Received"):t("  · Pendiente","  · Pending"));b.append("\n\n");
-        }}catch(Exception e){b.append(t("Historial no disponible","History unavailable"));}
-        String next=b.toString();if(!next.equals(lastHistory)){lastHistory=next;history.setText(next);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}
+        }}catch(Exception e){key="";b.append(t("Historial no disponible","History unavailable"));}
+        historyKey=key;String next=b.toString();if(!next.equals(lastHistory)){lastHistory=next;history.setText(next);if(toEnd)scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}
     }
     private void refresh(){
         if(status==null)return;boolean listening=session!=null&&session.listening();String s=session==null?t("Detenido · cola local","Stopped · local queue"):listening?t("Escuchando por Bluetooth","Bluetooth listening"):session.error().isEmpty()?t("Iniciando…","Starting…"):t("No se pudo escuchar; detener y reintentar","Listener failed; stop and retry");

@@ -46,3 +46,35 @@ jobs:
           name: Android-chat-unit-tests
           path: android/app/build/test-results/testDebugUnitTest/
           retention-days: 30
+  instrumented:
+    # Manual runs only: a normal push keeps building the APK exactly as before.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Instrumented tests on an emulator
+        shell: bash
+        run: |
+          export ANDROID_HOME=/usr/local/lib/android/sdk ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          BIN="$ANDROID_HOME/cmdline-tools/latest/bin"; IMAGE='system-images;android-34;default;x86_64'
+          "$BIN/sdkmanager" --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'platforms;android-35' 'build-tools;35.0.0' "$IMAGE" > /dev/null
+          echo no | "$BIN/avdmanager" create avd --force -n peopleops -k "$IMAGE"
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd peopleops -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          timeout 300 bash -c "until [[ \"\$($ADB shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')\" == 1 ]]; do sleep 3; done" || { tail -40 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          gradle -p android :app:connectedDebugAndroidTest --no-daemon
+      - name: Test summary
+        if: always()
+        run: grep -rhoE '<(testsuite|testcase|failure)[^>]*' android/app/build/outputs/androidTest-results || true
