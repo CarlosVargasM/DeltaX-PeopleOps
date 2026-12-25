@@ -63,7 +63,6 @@ def build(report, images):
 
 def export(report_path, sources, target):
     p=Path(report_path)
-    if p.stat().st_size>25_000_000: raise ValueError("Report too large")
     report=json.loads(p.read_text())
     if not 3<=len(sources) or len(sources)!=len(report["views"]): raise ValueError("Supply all source photographs in original order")
     if len({v["image_sha256"] for v in report["views"]})!=len(sources): raise ValueError("Duplicate source photographs")
@@ -73,7 +72,7 @@ def export(report_path, sources, target):
         raw=f.read_bytes()
         if hashlib.sha256(raw).hexdigest()!=v["image_sha256"]: raise ValueError("Source photograph hash mismatch")
         im=cv2.imdecode(np.frombuffer(raw,dtype=np.uint8),cv2.IMREAD_COLOR|cv2.IMREAD_IGNORE_ORIENTATION)
-        if im is None or im.size>48_000_000: raise ValueError("Invalid image")
+        if im is None: raise ValueError("Invalid image")
         images.append(cv2.cvtColor(im,cv2.COLOR_BGR2RGB))
     files=build(report,images)
     dst=Path(target); dst.mkdir(parents=True,exist_ok=False)

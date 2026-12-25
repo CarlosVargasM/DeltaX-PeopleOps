@@ -12,6 +12,6 @@ export function deliver(state,event){
 }
 
 export function restoreInventory(events){
- if(!Array.isArray(events)||events.length>1000)throw Error("invalid delivery history");
+ if(!Array.isArray(events))throw Error("invalid delivery history");
  return events.reduce(deliver,inventoryStart());
 }

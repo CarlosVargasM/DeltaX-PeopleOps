@@ -1,6 +1,7 @@
 """Read-only native-cell export from DeltaX-EarthEngine pilots/panama_numeric.py.
 No imagery, no resampling, no writes to input DB. Unit must be supplied from product documentation.
 """
+from contextlib import closing
 import argparse
 import datetime as dt
 import hashlib
@@ -39,7 +40,7 @@ def export_layer(path, territory, source, asset, band, unit, window=None):
     if window is not None and (len(window)!=4 or any(type(v) is not int for v in window) or window[0]>window[2] or window[1]>window[3]):
         raise ValueError("Invalid native-cell window")
     before = digest(path)
-    with sqlite3.connect(path.as_uri()+"?mode=ro",uri=True) as c:
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as c, c:
         c.execute("PRAGMA query_only=ON")
         c.execute("BEGIN")
         row=c.execute("SELECT geometry FROM territory WHERE id=?",(territory,)).fetchone()
@@ -69,9 +70,9 @@ def export_layer(path, territory, source, asset, band, unit, window=None):
         if window is not None:
             q+=" AND col BETWEEN ? AND ? AND row BETWEEN ? AND ?"
             args.extend([window[0],window[2],window[1],window[3]])
-        rows=c.execute(q+" ORDER BY row,col LIMIT 1001",args).fetchall()
-        if not 1<=len(rows)<=1000:
-            raise ValueError("Select a nonempty native-cell window of at most 1000 cells")
+        rows=c.execute(q+" ORDER BY row,col",args).fetchall()
+        if not rows:
+            raise ValueError("Native-cell window contains no cells")
         features=[]
         def xy(x,y): return (a[0]*x+a[1]*y+a[2],a[3]*x+a[4]*y+a[5])
         for col,r,value,valid in rows:

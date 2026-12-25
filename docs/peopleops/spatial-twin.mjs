@@ -2,7 +2,8 @@ import {parseGaussian} from './spatial-gaussian.mjs';
 import {parseGeometry} from './spatial-import.mjs';
 import {validateVision} from './spatial-vision.mjs';
 import {associateGeometry} from './spatial-semantic.mjs';
-export const ROLES=Object.freeze({gaussian:32000000,geometry:8000000,photo:12000000,vision:500000,registered:8000000});
+// Accepted file extensions by asset role; there is no size ceiling.
+export const ROLES=Object.freeze({gaussian:['ply'],geometry:['ply','obj'],photo:['png','jpg','jpeg','webp'],vision:['json'],registered:['json']});
 export const MASTER='https://raw.githubusercontent.com/CarlosVargasM/DeltaX-MRV/main/engine/DeltaX-Master-Cooperatives.json';
 export const GEOMETRIES=MASTER.replace('Cooperatives','Geometries');
 const codes={SV:'SLV',PE:'PER',DO:'DOM',PA:'PAN'};
@@ -16,9 +17,8 @@ export function validateTwin(m){
  if(m.source==='synthetic-test'&&m.territory_id!==null)fail();
  const seen=new Set(),names=new Set(),assets=[];
  for(const a of m.assets){
- if(!a||!Object.hasOwn(ROLES,a.role)||seen.has(a.role)||!safeName(a.name)||names.has(a.name)||!hashOk(a.sha256)||!Number.isInteger(a.bytes)||a.bytes<1||a.bytes>ROLES[a.role])fail();
- const ex=a.name.toLowerCase().split('.').pop(),allowed={gaussian:['ply'],geometry:['ply','obj'],photo:['png','jpg','jpeg','webp'],vision:['json'],registered:['json']};
- if(!allowed[a.role].includes(ex))fail();
+ if(!a||!Object.hasOwn(ROLES,a.role)||seen.has(a.role)||!safeName(a.name)||names.has(a.name)||!hashOk(a.sha256)||!Number.isInteger(a.bytes)||a.bytes<1)fail();
+ if(!ROLES[a.role].includes(a.name.toLowerCase().split('.').pop()))fail();
  if(a.role==='geometry'&&![1,.01,.001].includes(a.unit_m))fail();
  seen.add(a.role);names.add(a.name);assets.push({role:a.role,name:a.name,bytes:a.bytes,sha256:a.sha256,...(a.role==='geometry'?{unit_m:a.unit_m}:{})});
  }
@@ -33,7 +33,7 @@ export async function inspectTwin(manifest,files,photoSize){
  if(a.role==='gaussian')summary.gaussian=parseGaussian(b).count;
  if(a.role==='geometry'){const g=parseGeometry(new TextDecoder('utf-8',{fatal:true}).decode(b),a.name.toLowerCase().split('.').pop(),a.unit_m);summary.geometry={points:g.points.length,faces:g.faces.length}}
  }
- if(bytes.photo){const size=await photoSize(files.photo);if(!Number.isInteger(size.width)||!Number.isInteger(size.height)||size.width<1||size.height<1||size.width*size.height>16000000)fail();
+ if(bytes.photo){const size=await photoSize(files.photo);if(!Number.isInteger(size.width)||!Number.isInteger(size.height)||size.width<1||size.height<1)fail();
  const decode=b=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b)),hash=twin.assets.find(a=>a.role==='photo').sha256;
  const v=validateVision(decode(bytes.vision),hash,size.width,size.height),a=associateGeometry(decode(bytes.registered),hash,size.width,size.height,v.segments);
  if(a.source==='synthetic-test'&&twin.source!=='synthetic-test')fail();
@@ -41,4 +41,4 @@ export async function inspectTwin(manifest,files,photoSize){
  }
  return {twin,summary};
 }
-export async function describeFiles(files,unit){const entries=[];for(const [role,f] of Object.entries(files)){if(!Object.hasOwn(ROLES,role)||!f||f.size<1||f.size>ROLES[role])fail();entries.push({role,name:f.name,bytes:f.size,sha256:await sha256(await f.arrayBuffer()),...(role==='geometry'?{unit_m:unit}:{})})}return entries}
+export async function describeFiles(files,unit){const entries=[];for(const [role,f] of Object.entries(files)){if(!Object.hasOwn(ROLES,role)||!f||f.size<1)fail();entries.push({role,name:f.name,bytes:f.size,sha256:await sha256(await f.arrayBuffer()),...(role==='geometry'?{unit_m:unit}:{})})}return entries}

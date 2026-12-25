@@ -1,20 +1,19 @@
 export function readLayer(raw){
  const types=["road","path","bridge","parcel","water","food","clinic","shelter","community"];
- if(!raw||raw.type!=="FeatureCollection"||!Array.isArray(raw.features)||raw.features.length<1||raw.features.length>2000)throw Error("invalid collection");
+ if(!raw||raw.type!=="FeatureCollection"||!Array.isArray(raw.features)||raw.features.length<1)throw Error("invalid collection");
  const point=p=>{if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)||Math.abs(p[0])>180||Math.abs(p[1])>90)throw Error("invalid coordinate");return [...p]};
- const line=p=>{if(!Array.isArray(p)||p.length<2||p.length>10000)throw Error("invalid line");return p.map(point)};
+ const line=p=>{if(!Array.isArray(p)||p.length<2)throw Error("invalid line");return p.map(point)};
  const ring=p=>{const r=line(p);if(r.length<4||r[0][0]!==r.at(-1)[0]||r[0][1]!==r.at(-1)[1])throw Error("invalid ring");return r};
- const ids=new Set();let vertices=0;
+ const ids=new Set();
  const features=raw.features.map(f=>{
   const p=f?.properties,g=f?.geometry;
   if(f?.type!=="Feature"||!p||!g||typeof p.id!=="string"||!/^[A-Z0-9-]{1,40}$/.test(p.id)||ids.has(p.id)||!types.includes(p.kind))throw Error("invalid infrastructure feature");
   ids.add(p.id);
   let coordinates;
-  if(g.type==="Point"){coordinates=point(g.coordinates);vertices++}
-  else if(g.type==="LineString"){coordinates=line(g.coordinates);vertices+=coordinates.length}
-  else if(g.type==="Polygon"){if(!Array.isArray(g.coordinates)||!g.coordinates.length||g.coordinates.length>100)throw Error("invalid polygon");coordinates=g.coordinates.map(ring);vertices+=coordinates.reduce((n,r)=>n+r.length,0)}
+  if(g.type==="Point"){coordinates=point(g.coordinates)}
+  else if(g.type==="LineString"){coordinates=line(g.coordinates)}
+  else if(g.type==="Polygon"){if(!Array.isArray(g.coordinates)||!g.coordinates.length)throw Error("invalid polygon");coordinates=g.coordinates.map(ring)}
   else throw Error("unsupported geometry");
-  if(vertices>100000)throw Error("too many vertices");
   return {type:"Feature",properties:{id:p.id,kind:p.kind},geometry:{type:g.type,coordinates}};
  });
  return {type:"FeatureCollection",features};
@@ -33,7 +32,7 @@ export function plotLayer(raw,width=800,height=500){
 }
 
 export function validateDemoHistory(raw){
- if(!Array.isArray(raw)||raw.length>1000)throw Error("invalid history");
+ if(!Array.isArray(raw))throw Error("invalid history");
  const ids=new Set();
  return raw.map((e,i)=>{
   if(!e||e.id!=="DEMO-E"+(i+1)||ids.has(e.id))throw Error("invalid event id");ids.add(e.id);

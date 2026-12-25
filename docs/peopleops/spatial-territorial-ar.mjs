@@ -1,7 +1,7 @@
 import {localFrame,fitSimilarity,transformPoint} from './spatial-georef.mjs';
 const fail=m=>{throw Error(m)}, distance=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i])), vec=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
 export function prepareTerritorialAR(reg,overlay){
- if(!reg||!overlay||reg.asset_sha256!==overlay.deltax?.asset_sha256||reg.source!==overlay.deltax.source||!['synthetic-test','field-declared'].includes(reg.source)||!Array.isArray(reg.controls)||!Array.isArray(overlay.features)||overlay.features.length>10000)fail('Invalid source');
+ if(!reg||!overlay||reg.asset_sha256!==overlay.deltax?.asset_sha256||reg.source!==overlay.deltax.source||!['synthetic-test','field-declared'].includes(reg.source)||!Array.isArray(reg.controls)||!Array.isArray(overlay.features))fail('Invalid source');
  const frame=localFrame(reg.origin_wgs84);
  const fit=reg.controls.filter(p=>p.use==='fit').slice(0,6),check=reg.controls.filter(p=>p.use==='check').slice(0,2);
  if(fit.length<3)fail('Three fit controls required');
@@ -15,8 +15,7 @@ export function prepareTerritorialAR(reg,overlay){
  const value=e.state==='matched'?e.record?.value:null;if(e.state==='matched'&&!Number.isFinite(value))fail('Invalid value');
  points.push({enu,state:e.state,value})}
  if(!points.length)fail('No points within 30 m');
- const n=Math.min(1500,points.length),selected=Array.from({length:n},(_,i)=>points[Math.floor(i*points.length/n)]);
- return {controls,points:selected,excluded,total:overlay.features.length,source:reg.source,indicator:overlay.deltax.indicator,unit:overlay.deltax.unit,observed_at:overlay.deltax.observed_at,range:overlay.deltax.range};
+ return {controls,points,excluded,total:overlay.features.length,source:reg.source,indicator:overlay.deltax.indicator,unit:overlay.deltax.unit,observed_at:overlay.deltax.observed_at,range:overlay.deltax.range};
 }
 export function alignTerritorialAR(prepared,hits){
  if(!prepared||!Array.isArray(hits)||hits.length!==prepared.controls.length||hits.some(p=>!vec(p)))fail('Missing controls');

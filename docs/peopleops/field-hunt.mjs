@@ -1,7 +1,7 @@
 export function coordinates(lat,lon){return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180}
 
 export function validateMission(input){
- if(!input||input.authorized!==true||typeof input.title!=="string"||!input.title.trim()||input.title.length>80||!Array.isArray(input.stations)||input.stations.length<1||input.stations.length>20)throw Error("invalid mission");
+ if(!input||input.authorized!==true||typeof input.title!=="string"||!input.title.trim()||input.title.length>80||!Array.isArray(input.stations)||input.stations.length<1)throw Error("invalid mission");
  const codes=new Set();
  const stations=input.stations.map(s=>{
  if(!s||!coordinates(s.lat,s.lon)||!Number.isFinite(s.radius)||s.radius<10||s.radius>100||typeof s.hint!=="string"||!s.hint.trim()||s.hint.length>200||typeof s.code!=="string"||!/^[A-Z0-9-]{4,32}$/.test(s.code)||codes.has(s.code))throw Error("invalid station");

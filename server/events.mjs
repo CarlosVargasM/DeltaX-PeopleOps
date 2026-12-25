@@ -10,13 +10,12 @@ export function createEventStore({initialEvents=[],persist=()=>{}}={}){
   else{payload={status:"available"}}
   const key=country+":"+input.id,previous=byId.get(key);
   if(previous){if(previous.client!==client||previous.kind!==input.kind||JSON.stringify(previous.payload)!==JSON.stringify(payload))throw Error("event conflict");return {event:copy(previous),duplicate:true}}
-  if(events.length>=10000)throw Error("demo capacity reached");
   const event={sequence:events.length+1,id:input.id,client,country,kind:input.kind,payload,origin:"synthetic"};
   if(!replaying){try{persist(copy(event))}catch(cause){const e=new Error("storage unavailable",{cause});e.code="STORAGE_UNAVAILABLE";throw e}}
   events.push(event);byId.set(key,event);return {event:copy(event),duplicate:false};
  }
  function read(country,after=0){if(!countries.includes(country)||!Number.isSafeInteger(after)||after<0)throw Error("invalid cursor");return events.filter(e=>e.country===country&&e.sequence>after).slice(0,100).map(copy)}
- if(!Array.isArray(initialEvents)||initialEvents.length>10000)throw Error("invalid stored events");
+ if(!Array.isArray(initialEvents))throw Error("invalid stored events");
  for(const row of initialEvents){
   if(!row||row.sequence!==events.length+1||row.origin!=="synthetic")throw Error("invalid stored sequence");
   const result=append(row.client,row.country,row);
