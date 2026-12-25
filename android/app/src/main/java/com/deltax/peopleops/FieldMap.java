@@ -22,6 +22,7 @@ final class FieldMap extends View {
     private final boolean es;
     private final Runnable changed;
     private String error="";
+    private long pinRevision=-1;
     record Area(String id,String label,List<List<double[]>> rings){}
     FieldMap(Context context,boolean spanish,ChatStore database,Runnable cb){
         super(context);es=spanish;store=database;changed=cb;refreshPins();setContentDescription(es?"Mapa local interactivo de Panamá":"Interactive local Panama map");
@@ -45,7 +46,7 @@ final class FieldMap extends View {
                 lon=clamp(lon+dx*metresPerPixel/lonScale(),-180,180);lat=clamp(lat-dy*metresPerPixel/111320,-85,85);invalidate();return true;
             }
             public boolean onSingleTapConfirmed(android.view.MotionEvent e){
-                if(placing&&pins.size()<100){double x=clamp(lon+(e.getX()-getWidth()/2.0)*metresPerPixel/lonScale(),-180,180),y=clamp(lat-(e.getY()-getHeight()/2.0)*metresPerPixel/111320,-85,85);
+                if(placing){double x=clamp(lon+(e.getX()-getWidth()/2.0)*metresPerPixel/lonScale(),-180,180),y=clamp(lat-(e.getY()-getHeight()/2.0)*metresPerPixel/111320,-85,85);
                     try{store.savePin(new MapMarker(x,y,"M"+(pins.size()+1)));refreshPins();}catch(Exception ex){android.widget.Toast.makeText(getContext(),es?"No se pudo guardar":"Could not save",android.widget.Toast.LENGTH_SHORT).show();}placing=false;changed.run();invalidate();}
                 return true;
             }
@@ -71,7 +72,7 @@ final class FieldMap extends View {
     boolean placing(){return placing;}
     void togglePin(){placing=!placing;changed.run();invalidate();}
     void clearPins(){store.clearPins();refreshPins();placing=false;changed.run();invalidate();}
-    void refreshPins(){try{List<MapMarker> a=store.localPins(),b=store.receivedPins();pins.clear();pins.addAll(a);received.clear();received.addAll(b);invalidate();}catch(Exception ignored){}}
+    void refreshPins(){try{long current=store.revision();if(current==pinRevision)return;List<MapMarker> a=store.localPins(),b=store.receivedPins();pins.clear();pins.addAll(a);received.clear();received.addAll(b);pinRevision=current;invalidate();}catch(Exception ignored){}}
     List<MapMarker> localPins(){return new ArrayList<>(pins);}
     void centerMarker(MapMarker p){lon=p.lon();lat=p.lat();metresPerPixel=3;invalidate();}
     void position(Location l){if(l==null||!Double.isFinite(l.getLatitude())||!Double.isFinite(l.getLongitude()))return;fix=new Location(l);lon=l.getLongitude();lat=l.getLatitude();metresPerPixel=3;invalidate();}
