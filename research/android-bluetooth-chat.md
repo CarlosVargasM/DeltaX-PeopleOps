@@ -9,4 +9,4 @@ Android 8+ (API 26); Android 12+ permiso Nearby devices (BLUETOOTH_CONNECT). Emp
 5. Probar grupo (tres teléfonos si disponibles), confirmar por separado. Probar rechazo de un dispositivo emparejado pero no autorizado. Registrar modelos, versiones, alcance observado y resultados. No afirmar alcance ni fiabilidad sin prueba física.
 ## Referencias
 [Android RFCOMM](https://developer.android.com/develop/connectivity/bluetooth/connect-bluetooth-devices), [permisos Bluetooth](https://developer.android.com/develop/connectivity/bluetooth/bt-permissions).
-CI: compila APK debug, pruebas JVM de protocolo y de la base SQLite sin topes (Robolectric), y APK de pruebas instrumentadas; las pruebas SQLite instrumentadas y transporte físico requieren dispositivo/emulador. No publicar credenciales, historial ni datos de campo.
+CI: compila APK debug, pruebas JVM de protocolo y APK de pruebas instrumentadas. Al lanzar el flujo a mano, las pruebas instrumentadas (SQLite e historial en pantalla) se ejecutan además en un emulador; el transporte físico requiere dispositivos. No publicar credenciales, historial ni datos de campo.
