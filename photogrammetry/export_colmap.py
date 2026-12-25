@@ -22,7 +22,7 @@ def build(report, images):
     """Return COLMAP text files; images are RGB arrays in report order."""
     if report.get("schema")!="deltax-multiview-v1": raise ValueError("Unsupported report")
     views=report["views"]; tracks=report["tracks"]; w,h=report["width"],report["height"]
-    if type(w) is not int or type(h) is not int or w<1 or h<1 or w*h>16_000_000 or not 3<=len(views)<=20 or len(images)!=len(views) or not 16<=len(tracks)<=5000 or report["points"]!=len(tracks):
+    if type(w) is not int or type(h) is not int or w<1 or h<1 or not 3<=len(views) or len(images)!=len(views) or not 16<=len(tracks) or report["points"]!=len(tracks):
         raise ValueError("Invalid scene size")
     K=np.asarray(report["K"],dtype=float)
     if K.shape!=(3,3) or not np.isfinite(K).all() or K[0,0]<=0 or K[1,1]<=0 or not np.allclose(K[2],[0,0,1]) or abs(K[0,1])+abs(K[1,0])>1e-9:
@@ -65,12 +65,11 @@ def export(report_path, sources, target):
     p=Path(report_path)
     if p.stat().st_size>25_000_000: raise ValueError("Report too large")
     report=json.loads(p.read_text())
-    if not 3<=len(sources)<=20 or len(sources)!=len(report["views"]): raise ValueError("Supply all source photographs in original order")
+    if not 3<=len(sources) or len(sources)!=len(report["views"]): raise ValueError("Supply all source photographs in original order")
     if len({v["image_sha256"] for v in report["views"]})!=len(sources): raise ValueError("Duplicate source photographs")
     images=[]
     for src,v in zip(sources,report["views"]):
         f=Path(src)
-        if f.stat().st_size>20_000_000: raise ValueError("Image too large")
         raw=f.read_bytes()
         if hashlib.sha256(raw).hexdigest()!=v["image_sha256"]: raise ValueError("Source photograph hash mismatch")
         im=cv2.imdecode(np.frombuffer(raw,dtype=np.uint8),cv2.IMREAD_COLOR|cv2.IMREAD_IGNORE_ORIENTATION)
