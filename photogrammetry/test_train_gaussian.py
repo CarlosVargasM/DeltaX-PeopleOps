@@ -12,8 +12,12 @@ class GaussianPlanTest(unittest.TestCase):
         self.assertEqual(c[c.index("--max-steps")+1],"7000")
         self.assertIn("--disable-viewer",c)
         self.assertNotIn("--execute",c)
+    def test_extended_steps(self):
+        for steps in (1,30001):
+            c=command("a","b","c",steps,2)
+            self.assertEqual(c[c.index("--max-steps")+1],str(steps))
     def test_bad_settings(self):
-        for steps,factor in [(0,2),(30001,2),(7000,3),(True,2)]:
+        for steps,factor in [(0,2),(7000,3),(True,2)]:
             with self.subTest(steps=steps,factor=factor),self.assertRaises(ValueError):
                 command("a","b","c",steps,factor)
     def test_scene_contract(self):
