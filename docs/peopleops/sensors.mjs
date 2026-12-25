@@ -1,7 +1,7 @@
 export function parseCO2(csv){
- if(typeof csv!=="string"||csv.length>2000000)throw Error("invalid file");
+ if(typeof csv!=="string")throw Error("invalid file");
  const lines=csv.replace(/^\uFEFF/,"").trim().split(/\r?\n/);
- if(lines.shift()!=="timestamp,co2_ppm,co2_mass_kg,source,cooperative_id"||lines.length<1||lines.length>10000)throw Error("invalid DeltaX CO2 format");
+ if(lines.shift()!=="timestamp,co2_ppm,co2_mass_kg,source,cooperative_id"||lines.length<1)throw Error("invalid DeltaX CO2 format");
  const rows=lines.map(line=>{
  const a=line.split(",");if(a.length!==5)throw Error("invalid row");
  const [time,ppm,,source]=a;

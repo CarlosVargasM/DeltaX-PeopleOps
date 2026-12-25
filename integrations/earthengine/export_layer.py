@@ -1,4 +1,5 @@
 """Read archived Panama numeric SQLite, not Earth Engine API or imagery."""
+from contextlib import closing
 import argparse, datetime, hashlib, json, math, sqlite3
 from pathlib import Path
 from pyproj import Transformer
@@ -20,7 +21,7 @@ def export_layer(path, territory, source, asset, band, output, window=None):
     if window is not None and (len(window)!=4 or window[0]>window[2] or window[1]>window[3]):
         raise ValueError("Invalid native grid window")
     db_hash=digest(path)
-    with sqlite3.connect(path.as_uri()+"?mode=ro&immutable=1",uri=True) as db:
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro&immutable=1",uri=True)) as db, db:
         db.execute("PRAGMA query_only=ON")
         q=(territory,source,asset,band)
         progress=db.execute("SELECT status,expected,valid FROM progress WHERE territory=? AND source=? AND asset=? AND band=?",q).fetchone()
@@ -47,8 +48,8 @@ def export_layer(path, territory, source, asset, band, output, window=None):
         params=list(q)
         if window is not None:
             sql+=" AND col BETWEEN ? AND ? AND row BETWEEN ? AND ?";params.extend([window[0],window[2],window[1],window[3]])
-        rows=db.execute(sql+" ORDER BY row,col LIMIT 1001",params).fetchall()
-        if not rows or len(rows)>1000:raise ValueError("Select a native grid window of 1–1000 cells; no silent sampling")
+        rows=db.execute(sql+" ORDER BY row,col",params).fetchall()
+        if not rows:raise ValueError("Native grid window contains no cells")
         features=[]
         def xy(col,row):return (a*col+b*row+c,d*col+e*row+f)
         for g,col,row,value,valid in rows:

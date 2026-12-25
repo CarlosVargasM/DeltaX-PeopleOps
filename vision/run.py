@@ -29,12 +29,9 @@ def run(args):
     from PIL import Image, ImageOps
     import torch
     from transformers import Sam3Model, Sam3Processor, AutoModel, AutoImageProcessor
-    Image.MAX_IMAGE_PIXELS=16_000_000
     def load(path):
         p=Path(path)
-        if p.stat().st_size>12_000_000: raise ValueError("Image too large")
         with Image.open(p) as im:
-            if im.width*im.height>16_000_000: raise ValueError("Image too large")
             return ImageOps.exif_transpose(im).convert("RGB")
     image=load(args.image)
     w,h=image.size
@@ -44,13 +41,13 @@ def run(args):
         root=local_snapshot(args.sam)
         processor=Sam3Processor.from_pretrained(root,local_files_only=True)
         model=Sam3Model.from_pretrained(root,local_files_only=True,use_safetensors=True).to(device).eval()
-        for prompt in args.prompt[:5]:
+        for prompt in args.prompt:
             if not 1<=len(prompt)<=120: raise ValueError("Invalid prompt")
             inputs=processor(images=image,text=prompt,return_tensors="pt").to(device)
             with torch.inference_mode():
                 output=model(**inputs)
             results=processor.post_process_instance_segmentation(output,threshold=.5,mask_threshold=.5,target_sizes=[(h,w)])[0]
-            for box,score,mask in zip(results["boxes"][:10],results["scores"][:10],results["masks"][:10]):
+            for box,score,mask in zip(results["boxes"],results["scores"],results["masks"]):
                 coords=[max(0.,min(1.,float(v)/n)) for v,n in zip(box.detach().cpu().tolist(),[w,h,w,h])]
                 if coords[0]>=coords[2] or coords[1]>=coords[3]: continue
                 bits=torch.nn.functional.interpolate(mask.detach().cpu().float().reshape(1,1,h,w),size=(64,64),mode="nearest").reshape(-1).tolist()
@@ -66,7 +63,7 @@ def run(args):
             with torch.inference_mode():
                 return model(**processor(images=im,return_tensors="pt").to(device)).pooler_output[0].detach().float().cpu().tolist()
         base=embed(image)
-        for ref in args.reference[:20]:
+        for ref in args.reference:
             label,path=ref.split("=",1)
             if not 1<=len(label)<=120: raise ValueError("Invalid reference label")
             result["matches"].append({"label":label,"similarity":similarity(base,embed(load(path)))})

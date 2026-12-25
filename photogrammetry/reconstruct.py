@@ -40,9 +40,8 @@ def reconstruct(a, b, K, baseline):
 
 def load(path):
     p=Path(path)
-    if p.stat().st_size>20_000_000: raise ValueError('Image exceeds 20 MB')
     im=cv2.imread(str(p),cv2.IMREAD_GRAYSCALE|cv2.IMREAD_IGNORE_ORIENTATION)
-    if im is None or im.size>16_000_000: raise ValueError('Invalid image or exceeds 16 MP')
+    if im is None: raise ValueError('Invalid image')
     return im
 
 

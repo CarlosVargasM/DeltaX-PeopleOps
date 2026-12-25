@@ -21,8 +21,8 @@ else if(f.type==='LineString'){svg.append(elem('polyline',{points:f.points.map(p
 else{svg.append(elem('path',{d:f.points.map(r=>'M '+r.map(p=>p.join(',')).join(' L ')+' Z').join(' '),fill:color,'fill-opacity':.24,stroke:color,'fill-rule':'evenodd','stroke-width':2}));[x,y]=f.points[0][0]}
 const text=elem('text',{x:Math.min(x+9,650),y:Math.max(y-10,15),fill:'#edf6fa','font-size':12*size});text.textContent=f.id;svg.append(text);
 }}
-q('layer-file').onchange=async()=>{try{const f=q('layer-file').files[0];if(!f||f.size>5000000)throw Error();const next=readLayer(JSON.parse(await f.text()));plotLayer(next);layer=next;imported=true;error=false}catch{error=true}render()};
+q('layer-file').onchange=async()=>{try{const f=q('layer-file').files[0];if(!f)throw Error();const next=readLayer(JSON.parse(await f.text()));plotLayer(next);layer=next;imported=true;error=false}catch{error=true}render()};
 const image=document.createElement('img');image.alt='Local reference image';image.hidden=true;q('image-file').after(image);image.className='reference-image';
-q('image-file').onchange=()=>{if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=null;image.hidden=true;const f=q('image-file').files[0];if(!f||f.size>20000000||!['image/png','image/jpeg'].includes(f.type)){error=true;render();return}imageUrl=URL.createObjectURL(f);image.src=imageUrl;image.hidden=false;error=false;render()};
+q('image-file').onchange=()=>{if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=null;image.hidden=true;const f=q('image-file').files[0];if(!f||!['image/png','image/jpeg'].includes(f.type)){error=true;render();return}imageUrl=URL.createObjectURL(f);image.src=imageUrl;image.hidden=false;error=false;render()};
 q('reset-layer').onclick=()=>{layer=demo;imported=false;error=false;q('layer-file').value='';q('image-file').value='';if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=null;image.hidden=true;image.removeAttribute('src');render()};
 document.addEventListener('peopleops-language',render);document.addEventListener('peopleops-night',render);render();

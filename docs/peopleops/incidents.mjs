@@ -19,6 +19,6 @@ export function applyIncident(state,event){
 }
 
 export function restoreIncidents(events){
- if(!Array.isArray(events)||events.length>1000)throw Error("invalid history");
+ if(!Array.isArray(events))throw Error("invalid history");
  return events.reduce(applyIncident,initialIncidents());
 }

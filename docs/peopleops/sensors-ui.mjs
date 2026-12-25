@@ -14,5 +14,5 @@ function render(){
  for(const [v,y] of [[s.max,30],[s.min,190]]){const e=svg('text',{x:5,y,fill:'#e4eef3','font-size':10});e.textContent=fmt(v);chart.append(e)}
  const last=rows.at(-1);q('sensor-detail').textContent=t.detail+': '+last.source+' · '+new Date(last.time).toISOString();
 }
-q('sensor-file').onchange=async()=>{rows=[];failed=false;try{const f=q('sensor-file').files[0];if(!f||f.size>2000000)throw Error();rows=parseCO2(await f.text())}catch{failed=true}render()};
+q('sensor-file').onchange=async()=>{rows=[];failed=false;try{const f=q('sensor-file').files[0];if(!f)throw Error();rows=parseCO2(await f.text())}catch{failed=true}render()};
 q('sensor-clear').onclick=()=>{rows=[];failed=false;q('sensor-file').value='';render()};document.addEventListener('peopleops-language',render);render();

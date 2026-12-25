@@ -1,3 +1,4 @@
+from contextlib import closing
 import json,sqlite3,tempfile,unittest
 from pathlib import Path
 from export_layer import export_layer,digest
@@ -5,7 +6,7 @@ class TestBridge(unittest.TestCase):
     def test_native_cells_mask_provenance_and_readonly(self):
         with tempfile.TemporaryDirectory() as td:
             p=Path(td)/"panama.sqlite"
-            with sqlite3.connect(p) as c:
+            with closing(sqlite3.connect(p)) as c, c:
                 c.executescript("""CREATE TABLE territory(id,geometry);CREATE TABLE acquisition(source,asset,stamp,kind,collection);CREATE TABLE grid(id,crs,transform);CREATE TABLE variable(source,asset,band,grid,dtype);CREATE TABLE observation(territory,source,asset,band,grid,col,row,value,valid);CREATE TABLE progress(territory,source,asset,band,status,expected,valid,error);""")
                 tid="PA-BIOMUSEO-01";q=(tid,"era5_land","a","temperature_2m")
                 c.execute("INSERT INTO territory VALUES(?,?)",(tid,json.dumps({"type":"Polygon","coordinates":[[[-79.5,8.9],[-79.48,8.9],[-79.48,8.91],[-79.5,8.91],[-79.5,8.9]]]})))
@@ -23,5 +24,5 @@ class TestBridge(unittest.TestCase):
             win=export_layer(p,*q,Path(td)/"win.json",[0,0,0,0]);self.assertEqual(len(win["features"]),1)
             self.assertEqual(win["deltax"]["original_cell_count"],2)
             with self.assertRaises(ValueError):export_layer(p,tid,"era5_land","missing","temperature_2m",Path(td)/"bad.json")
-            with sqlite3.connect(p) as c:c.execute("UPDATE progress SET status='error'")
+            with closing(sqlite3.connect(p)) as c, c:c.execute("UPDATE progress SET status='error'")
             with self.assertRaises(ValueError):export_layer(p,*q,Path(td)/"bad2.json")

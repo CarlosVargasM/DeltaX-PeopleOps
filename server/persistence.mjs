@@ -12,7 +12,7 @@ export function openPersistentStore(filename){
  try{
   chmodSync(path,0o600);
   db.exec("PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS events (sequence INTEGER PRIMARY KEY, country TEXT NOT NULL, event_id TEXT NOT NULL, event_json TEXT NOT NULL, UNIQUE(country,event_id))");
-  const rows=db.prepare('SELECT sequence,country,event_id,event_json FROM events ORDER BY sequence LIMIT 10001').all();
+  const rows=db.prepare('SELECT sequence,country,event_id,event_json FROM events ORDER BY sequence').all();
   const initialEvents=rows.map(r=>{const e=JSON.parse(r.event_json);if(e.sequence!==r.sequence||e.country!==r.country||e.id!==r.event_id)throw Error('database event mismatch');return e});
   const insert=db.prepare('INSERT INTO events(sequence,country,event_id,event_json) VALUES (?,?,?,?)');
   const store=createEventStore({initialEvents,persist:event=>insert.run(event.sequence,event.country,event.id,JSON.stringify(event))});
