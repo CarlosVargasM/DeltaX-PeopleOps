@@ -12,26 +12,25 @@ REVISION="512d366b67073d77ca099ede742683c165dfc23b"
 def check_scene(root):
     root=Path(root).resolve(strict=True)
     manifest=root/"deltax-provenance.json"
-    if manifest.stat().st_size>100000: raise ValueError("Manifest too large")
     meta=json.loads(manifest.read_text())
     if meta.get("schema")!="deltax-colmap-export-v1" or meta.get("gaussian_trained") is not False: raise ValueError("DeltaX COLMAP export required")
     hashes=meta["source_image_sha256"]
-    if not 3<=len(hashes)<=20 or any(not isinstance(x,str) or len(x)!=64 or any(c not in "0123456789abcdef" for c in x) for x in hashes): raise ValueError("Invalid provenance")
+    if not 3<=len(hashes) or any(not isinstance(x,str) or len(x)!=64 or any(c not in "0123456789abcdef" for c in x) for x in hashes): raise ValueError("Invalid provenance")
     model=root/"sparse"/"0"; imgs=root/"images"
     for name in ("cameras.txt","images.txt","points3D.txt"):
         p=model/name
-        if not p.is_file() or p.stat().st_size<1 or p.stat().st_size>25_000_000: raise ValueError("Invalid COLMAP model")
+        if not p.is_file() or p.stat().st_size<1: raise ValueError("Invalid COLMAP model")
     # Avoid pycolmap preferentially reading unrelated binary model files.
     if any((model/name).exists() for name in ("cameras.bin","images.bin","points3D.bin")): raise ValueError("Unexpected binary model")
     expected=[f"view_{i:03d}.png" for i in range(1,len(hashes)+1)]
     if sorted(p.name for p in imgs.iterdir())!=expected: raise ValueError("Image set mismatch")
     for name in expected:
         p=imgs/name
-        if p.is_symlink() or not p.is_file() or not 1<=p.stat().st_size<=100_000_000: raise ValueError("Invalid image")
+        if p.is_symlink() or not p.is_file() or p.stat().st_size<1: raise ValueError("Invalid image")
     return root,meta
 
 def command(source,scene,dest,steps,factor):
-    if type(steps) is not int or not 1000<=steps<=30000 or factor not in (1,2,4): raise ValueError("Invalid training settings")
+    if type(steps) is not int or steps<1 or factor not in (1,2,4): raise ValueError("Invalid training settings")
     return [sys.executable,str(Path(source)/"examples"/"simple_trainer.py"),"default",
             "--data-dir",str(scene),"--result-dir",str(dest),"--data-factor",str(factor),
             "--disable-viewer","--save-ply","--no-normalize-world-space",
