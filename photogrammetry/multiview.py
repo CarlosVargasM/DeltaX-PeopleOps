@@ -11,7 +11,7 @@ from reconstruct import reconstruct, load
 def multiview(tracks, K, baseline):
     """tracks[view, feature, xy], NaN pair means no observation."""
     tracks=np.asarray(tracks,dtype=float); K=np.asarray(K,dtype=float)
-    if tracks.ndim!=3 or tracks.shape[2]!=2 or not 3<=tracks.shape[0]<=20 or not 16<=tracks.shape[1]<=5000:
+    if tracks.ndim!=3 or tracks.shape[2]!=2 or not 3<=tracks.shape[0] or not 16<=tracks.shape[1]:
         raise ValueError("Require 3–20 views and 16–5000 anchor tracks")
     present=np.isfinite(tracks).all(axis=2)
     if not present[0].all() or np.isinf(tracks).any() or np.any(np.isfinite(tracks).any(axis=2)!=present):
@@ -87,7 +87,7 @@ def main():
     p.add_argument("images",nargs="+");p.add_argument("--calibration",required=True)
     p.add_argument("--baseline-m",type=float,required=True);p.add_argument("--output",required=True)
     a=p.parse_args()
-    if not 3<=len(a.images)<=20: p.error("Require 3–20 photographs")
+    if not 3<=len(a.images): p.error("Require at least 3 photographs")
     imgs=[load(f) for f in a.images];h,w=imgs[0].shape
     cal=json.loads(Path(a.calibration).read_text())
     if any(im.shape!=(h,w) for im in imgs) or cal.get("width")!=w or cal.get("height")!=h or cal.get("rectified") is not True:
