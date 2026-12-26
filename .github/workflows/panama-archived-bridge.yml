@@ -1,4 +1,5 @@
 name: Integrate accepted original Panama CFD viewers
+# Started by hand once the three territories meet the 5 % vertical convergence criterion; no run meets it yet.
 on:
   workflow_dispatch:
     inputs:
@@ -6,11 +7,6 @@ on:
         description: "Completed EarthEngine 10 m CFD workflow run ID"
         required: true
         type: string
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/panama-archived-bridge.yml'
-      - 'integrations/cfd/publish_native.py'
 permissions:
   contents: write
   actions: read
@@ -24,7 +20,7 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      SOURCE_RUN: ${{ inputs.source_run || '49631103809' }}
+      SOURCE_RUN: ${{ inputs.source_run }}
     steps:
       - uses: actions/checkout@v4
       - name: Require completed successful upstream run
