@@ -4,7 +4,7 @@ Plataforma experimental de conciencia situacional, protección de personas y coo
 
 ## Alcance / Scope
 
-El Salvador, Perú, República Dominicana y Panamá. Interfaz en español e inglés. Piloto previsto: San Carlos Dos y su comunidad, con datos autorizados o sintéticos identificados.
+El Salvador, Perú, República Dominicana y Panamá. Interfaz en español e inglés. Trabaja con los territorios del maestro de DeltaX-MRV, con datos autorizados o sintéticos identificados.
 
 Experimental platform for situational awareness, human protection and coordination of agricultural, community and humanitarian field operations. People are the focus; technology and territorial information support them.
 
@@ -33,7 +33,7 @@ Experimental platform for situational awareness, human protection and coordinati
 21. Cubrir los cuatro países definidos.
 22. Evaluar compatibilidad con WFP y AFCIA; no implica certificación.
 23. Desarrollar interfaz bilingüe funcional.
-24. Preparar demostración de San Carlos Dos.
+24. Preparar la demostración con un territorio del maestro.
 25. Ejecutar pruebas funcionales y de integración.
 26. Publicar y verificar aplicación web y móvil.
 
