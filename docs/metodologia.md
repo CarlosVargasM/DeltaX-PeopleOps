@@ -1,5 +1,5 @@
 # Field — referencias y protección de datos
-- [Estándar territorial DeltaX](https://github.com/CarlosVargasM/DeltaX-AgroEconomy/blob/main/docs/designs/territorial-standard.json): cuatro países, región, municipio, distrito, cantón, comunidad, parcela. Referencia declarada opcional; si se completa algún campo se requiere país. No se valida pertenencia a límites oficiales.
+- [Estándar territorial DeltaX](https://github.com/CarlosVargasM/DeltaX-FinancialIntelligence/blob/main/docs/designs/territorial-standard.json): cuatro países, región, municipio, distrito, cantón, comunidad, parcela. Referencia declarada opcional; si se completa algún campo se requiere país. No se valida pertenencia a límites oficiales.
 - [W3C Geolocation](https://www.w3.org/TR/geolocation/): referencia de ubicación; esta versión conserva captura manual, no obtiene GPS automáticamente.
 - [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339): fechas con zona horaria, perfil de validación local.
 - No se envían observaciones ni se almacenan persistentemente; PWA cachea únicamente archivos de aplicación. Exportación normal conserva su contrato anterior y excluye territorios, IDs y coordenadas. Exportación sensible requiere confirmación. No hay sincronización con servidor ni validación independiente. Acceso al explorador común es navegación externa voluntaria, sin parámetros privados.
