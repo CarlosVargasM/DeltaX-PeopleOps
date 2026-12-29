@@ -103,8 +103,13 @@ final class FieldMap extends View {
     @Override public boolean onTouchEvent(MotionEvent e){pinch.onTouchEvent(e);if(!pinch.isInProgress())gesture.onTouchEvent(e);return true;}
     private void drawMarker(Canvas c,MapMarker p,boolean remote){float px=x(p.lon()),py=y(p.lat());color(p.label().equals("SOS")?0xFFFF5151:remote?0xFF65D9EB:0xFFFFC04D,Paint.Style.FILL);c.drawCircle(px,py,9,paint);paint.setTextSize(24);c.drawText((remote?"RX ":"")+p.label(),px+12,py,paint);}
     private void color(int c,Paint.Style style){paint.setColor(c);paint.setStyle(style);}
+    private int insetTop=0,insetBottom=0;
+    /** Space taken by floating controls; only moves the map captions. */
+    void insets(int top,int bottom){if(top==insetTop&&bottom==insetBottom)return;insetTop=top;insetBottom=bottom;invalidate();}
+    private void caption(Canvas c,String s,float x,float y){paint.setShadowLayer(6,0,0,0xFF08140E);c.drawText(s,x,y,paint);c.drawText(s,x,y,paint);paint.clearShadowLayer();}
     @Override protected void onDraw(Canvas c){
-        super.onDraw(c);c.drawColor(getContext().getColor(R.color.deltax_operational_background));
+        final float sp=getResources().getDisplayMetrics().scaledDensity,d=getResources().getDisplayMetrics().density;
+        super.onDraw(c);c.drawColor(0xFF10231C);
         color(Color.rgb(42,59,53),Paint.Style.STROKE);paint.setStrokeWidth(1);
         boolean hasMap=offline?localMap.draw(c,this,metresPerPixel):tiles.draw(c,lon,lat,metresPerPixel);
         if(!hasMap){for(int i=0;i<getWidth();i+=80)c.drawLine(i,0,i,getHeight(),paint);for(int i=0;i<getHeight();i+=80)c.drawLine(0,i,getWidth(),i,paint);}
@@ -114,15 +119,15 @@ final class FieldMap extends View {
             for(List<double[]> r:a.rings()){boolean first=true;for(double[] q:r){float xx=x(q[0]),yy=y(q[1]);if(first){path.moveTo(xx,yy);first=false;}else path.lineTo(xx,yy);sx+=xx;sy+=yy;n++;}path.close();}
             color(0x6658A56F,Paint.Style.FILL);c.drawPath(path,paint);
             color(0xFF93C69B,Paint.Style.STROKE);paint.setStrokeWidth(2);c.drawPath(path,paint);
-            if(n>0&&sx/n>=0&&sx/n<getWidth()&&sy/n>=0&&sy/n<getHeight()){color(0xFFE4ECD9,Paint.Style.FILL);paint.setTextSize(23);c.drawText(a.id(),(float)sx/n,(float)sy/n,paint);}
+            if(n>0&&sx/n>=0&&sx/n<getWidth()&&sy/n>=0&&sy/n<getHeight()){color(0xFFE4ECD9,Paint.Style.FILL);paint.setTextSize(14*sp);c.drawText(a.id(),(float)sx/n,(float)sy/n,paint);}
         }
         for(MapMarker p:pins)drawMarker(c,p,false);
         for(MapMarker p:received)drawMarker(c,p,true);
-        if(huntTarget!=null&&offline){float px=x(huntTarget.lon()),py=y(huntTarget.lat());color(0x33FFC04D,Paint.Style.FILL);c.drawCircle(px,py,(float)(30/metresPerPixel),paint);color(0xFFFFC04D,Paint.Style.STROKE);paint.setStrokeWidth(3);c.drawCircle(px,py,(float)(30/metresPerPixel),paint);color(0xFFFFC04D,Paint.Style.FILL);c.drawCircle(px,py,13,paint);paint.setTextSize(24);c.drawText(huntTarget.label(),px+16,py-8,paint);}
+        if(huntTarget!=null&&offline){float px=x(huntTarget.lon()),py=y(huntTarget.lat());color(0x33FFC04D,Paint.Style.FILL);c.drawCircle(px,py,(float)(30/metresPerPixel),paint);color(0xFFFFC04D,Paint.Style.STROKE);paint.setStrokeWidth(3);c.drawCircle(px,py,(float)(30/metresPerPixel),paint);color(0xFFFFC04D,Paint.Style.FILL);c.drawCircle(px,py,13,paint);paint.setTextSize(14*sp);c.drawText(huntTarget.label(),px+16,py-8,paint);}
         if(fix!=null){float px=x(fix.getLongitude()),py=y(fix.getLatitude());color(0x444BBDFF,Paint.Style.FILL);if(fix.hasAccuracy())c.drawCircle(px,py,(float)(fix.getAccuracy()/metresPerPixel),paint);color(0xFF60CBFF,Paint.Style.FILL);c.drawCircle(px,py,11,paint);}
-        color(0xFFDFE8DC,Paint.Style.FILL);paint.setTextSize(25);color(0xE61A2726,Paint.Style.FILL);c.drawRoundRect(6,5,66,43,8,8,paint);color(0xFFDFE8DC,Paint.Style.FILL);c.drawText("N ↑",12,30,paint);
-        paint.setTextSize(20);color(0xE61A2726,Paint.Style.FILL);c.drawRect(0,getHeight()-51,getWidth(),getHeight(),paint);color(0xFFDFE8DC,Paint.Style.FILL);c.drawText(String.format(Locale.US,"%.5f  %.5f  |  %.1f m/px",lat,lon,metresPerPixel),12,getHeight()-29,paint);
-        c.drawText(offline?(hasMap?(es?"BioMuseo · mapa offline":"BioMuseo · offline map"):(es?"Mapa local no disponible":"Local map unavailable")):(hasMap?(es?"Cartografía OSM":"OSM basemap"):(es?"Sin mapa base · herramientas locales":"No basemap · local tools")),12,getHeight()-7,paint);
-        if(!error.isEmpty())c.drawText(error,12,64,paint);
+        color(0xFFF4F8F0,Paint.Style.FILL);paint.setTextSize(14*sp);float base=getHeight()-insetBottom;caption(c,"N ↑",16*d,insetTop+16*d);
+        caption(c,String.format(Locale.US,"%.5f  %.5f  |  %.1f m/px",lat,lon,metresPerPixel),16*d,base-24*d);
+        caption(c,offline?(hasMap?(es?"BioMuseo · mapa offline":"BioMuseo · offline map"):(es?"Mapa local no disponible":"Local map unavailable")):(hasMap?(es?"Cartografía OSM":"OSM basemap"):(es?"Sin mapa base · herramientas locales":"No basemap · local tools")),16*d,base-8*d);
+        if(!error.isEmpty())caption(c,error,16*d,insetTop+40*d);
     }
 }

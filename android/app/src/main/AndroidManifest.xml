@@ -9,7 +9,7 @@
     <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-permission android:name="android.permission.CAMERA"/>
-    <application android:icon="@drawable/deltax_icon" android:roundIcon="@drawable/deltax_icon" android:label="DeltaX PeopleOps" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false">
+    <application android:icon="@drawable/deltax_icon" android:roundIcon="@drawable/deltax_icon" android:label="PeopleOps Noche" android:theme="@style/DeltaXNight" android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".WelcomeActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>

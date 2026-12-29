@@ -2,7 +2,7 @@ name: PeopleOps Android chat APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, android-world-map-ui-04]
+    branches: [main, android-world-map-ui-04, diseno-noche]
     paths: ['android/**', '.github/workflows/android-chat.yml']
 permissions:
   contents: read
@@ -38,7 +38,7 @@ jobs:
         run: gradle -p android :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: DeltaX-PeopleOps-Treasure-v0.15-AFCIA-celebration
+          name: DeltaX-PeopleOps-Noche-v0.16
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

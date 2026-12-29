@@ -3,11 +3,11 @@ android {
     namespace 'com.deltax.peopleops'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.deltax.peopleops'
+        applicationId 'com.deltax.peopleops.noche'
         minSdk 26
         targetSdk 34
-        versionCode 15
-        versionName '0.15-afcia-celebration'
+        versionCode 16
+        versionName '0.16-noche'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

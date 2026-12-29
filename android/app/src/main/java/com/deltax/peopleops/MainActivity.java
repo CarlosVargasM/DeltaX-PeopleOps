@@ -8,9 +8,6 @@ import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.content.res.ColorStateList;
 import android.util.TypedValue;
 import android.location.*;
 import android.os.*;
@@ -26,27 +23,27 @@ public final class MainActivity extends Activity {
     private BluetoothAdapter adapter;private ChatStore store;private BluetoothChat session;
     private final LinkedHashMap<String,BluetoothDevice> selected=new LinkedHashMap<>();
     private final Handler ui=new Handler(Looper.getMainLooper());
-    private TextView status,contacts,history,notice;private EditText composer;private Spinner recipient;private ScrollView scroll;
+    private View mapWindow;private TextView pending,status,contacts,history,notice;private EditText composer;private Spinner recipient;private ScrollView scroll;
     private Button start,stop,choose,send;private final ArrayList<String> addresses=new ArrayList<>();
     private String lastHistory="";private boolean foreground=false;
     private View[] huntHiddenViews;private LinearLayout huntExitBar;private Button huntButton;private AfciaHuntPanel huntPanel;private TreasurePanel treasure;private FieldTorch torch;private boolean saveNextFix=false;private final Set<String> seenSOS=new HashSet<>();private Button torchButton;private FieldMap fieldMap;private LinearLayout chatPanel;private Button pinButton,chatButton;private TextView mapStatus;private LocationManager locationManager;private LocationListener locationListener;
     private boolean es(){return WelcomeActivity.language(this).equals("es");}
     private String t(String s,String e){return es()?s:e;}
-    private TextView text(String s,int size){TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(Color.rgb(223,232,220));v.setPadding(8,6,8,6);return v;}
+    private TextView text(String s,int size){TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(NightGlass.SOFT);v.setPadding(dp(8),0,dp(8),0);return v;}
     private int dp(float v){return Math.round(v*getResources().getDisplayMetrics().density);}
-    private GradientDrawable shape(int color,int border){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(9));d.setStroke(dp(1),border);return d;}
-    private void styleButton(Button b,boolean active){b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x446F9F62),shape(active?0xFF3D6942:0xFF243A2D,active?0xFFB8D58B:0xFF45614B),null));b.setTextColor(active?0xFFFFFFFF:0xFFE5F1F0);}
-    private Button button(String s,Runnable run){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(TypedValue.COMPLEX_UNIT_SP,13);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(4),dp(4),dp(4),dp(4));b.setGravity(Gravity.CENTER);styleButton(b,false);b.setOnClickListener(v->run.run());return b;}
-    private Button fieldButton(String icon,String label,Runnable action){Button b=button(label,action);ToolGlyph glyph=new ToolGlyph(icon);glyph.setBounds(0,0,dp(22),dp(22));b.setCompoundDrawables(null,glyph,null,null);b.setCompoundDrawablePadding(dp(2));b.setTextSize(12);return b;}
+    private void styleButton(Button b,boolean active){b.setBackground(NightGlass.button(this,active));b.setTextColor(NightGlass.INK);}
+    private Button button(String s,Runnable run){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(TypedValue.COMPLEX_UNIT_SP,NightGlass.LABEL);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(4),dp(4),dp(4),dp(4));b.setGravity(Gravity.CENTER);styleButton(b,false);b.setOnClickListener(v->run.run());return b;}
+    private Button fieldButton(String icon,String label,Runnable action){Button b=button(label,action);ToolGlyph glyph=new ToolGlyph(icon);glyph.setBounds(0,0,dp(22),dp(22));b.setCompoundDrawables(null,glyph,null,null);b.setCompoundDrawablePadding(0);b.setTextSize(NightGlass.LABEL);return b;}
     private void switchLanguage(){Runnable go=()->{startActivity(new Intent(this,WelcomeActivity.class));finish();};if(session==null){go.run();return;}new AlertDialog.Builder(this).setMessage(t("Cambiar el idioma detendrá la sesión Bluetooth. Los mensajes guardados se conservan.","Changing language stops the Bluetooth session. Saved messages are retained.")).setNegativeButton(t("Cancelar","Cancel"),null).setPositiveButton(t("Continuar","Continue"),(d,i)->go.run()).show();}
-    private LinearLayout.LayoutParams fieldSize(){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(66),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));return lp;}
-    private LinearLayout.LayoutParams toolSize(){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(50),1);lp.setMargins(dp(2),dp(2),dp(2),dp(2));return lp;}
+    private LinearLayout.LayoutParams fieldSize(){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(72),1);lp.setMargins(dp(8),dp(8),0,0);return lp;}
+    private LinearLayout.LayoutParams chip(){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(80),dp(48));lp.leftMargin=dp(8);return lp;}
+    private LinearLayout.LayoutParams toolSize(){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(56),1);lp.setMargins(dp(8),dp(8),0,0);return lp;}
     private void help(){new AlertDialog.Builder(this).setTitle(t("Cómo usar PeopleOps","How to use PeopleOps")).setMessage(t("1. GPS: ubica tu posición. Buscar: elige un lugar o escribe coordenadas. Desliza y pellizca el mapa.\n\n2. Marcar: toca un punto del mapa para guardarlo. Compartir: envía una marca autorizada.\n\n3. Chat: empareja y autoriza los teléfonos, activa Bluetooth y envía mensajes sin Internet.\n\n4. Linterna: ilumina el terreno. Búsqueda del tesoro: abre el mapa offline del BioMuseo y los cuatro desafíos AFCIA.\n\nEl mapa mundial requiere Internet; BioMuseo, GPS local y Bluetooth no.","1. GPS: locate yourself. Search: choose a place or enter coordinates. Pan and pinch.\n\n2. Mark: tap the map to save a point. Share: send an authorized marker.\n\n3. Chat: pair and authorize phones, start Bluetooth and message without Internet.\n\n4. Torch: illuminate the field. Treasure hunt: opens the offline BioMuseo map and four AFCIA challenges.\n\nThe global map needs Internet; BioMuseo, local GPS and Bluetooth do not.")).setPositiveButton(t("Entendido","Got it"),null).show();}
     private void searchPlace(){
         EditText query=new EditText(this);query.setSingleLine(true);query.setHint(t("Nombre del lugar o dirección","Place name or address"));
         LinearLayout searchContent=new LinearLayout(this);searchContent.setOrientation(LinearLayout.VERTICAL);searchContent.setPadding(dp(16),dp(6),dp(16),dp(8));
         searchContent.addView(query);
-        TextView sites=text(t("Lugares de Panamá","Places in Panama"),14);sites.setTextColor(0xFF41614A);searchContent.addView(sites);
+        TextView sites=text(t("Lugares de Panamá","Places in Panama"),NightGlass.LABEL);sites.setTextColor(NightGlass.LEAF);searchContent.addView(sites);
         AlertDialog[] current=new AlertDialog[1];
         String[] siteLabels={"BioMuseo y Parque","Cerro Ancón","Parque Natural Metropolitano"};
         String[] ids={"PA-BIOMUSEO-01","PA-ANCON-01","PA-PNM-01"};
@@ -62,44 +59,56 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,WindowManager.LayoutParams.FLAG_SECURE);
         store=new ChatStore(getApplicationContext());BluetoothManager manager=getSystemService(BluetoothManager.class);adapter=manager==null?null:manager.getAdapter();
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(6),dp(5),dp(6),dp(5));int background=getColor(R.color.deltax_operational_background);root.setBackgroundColor(background);getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(background));getWindow().setStatusBarColor(background);getWindow().setNavigationBarColor(background);
-        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);LinearLayout identity=new LinearLayout(this);identity.setOrientation(LinearLayout.VERTICAL);ImageView brand=new ImageView(this);brand.setBackgroundColor(background);brand.setImageResource(R.drawable.deltax_logo);brand.setScaleType(ImageView.ScaleType.FIT_CENTER);brand.setContentDescription("DeltaX — Agtech · Carbon Credits · Green Finance");identity.addView(brand,new LinearLayout.LayoutParams(dp(116),dp(54)));identity.addView(text("PEOPLEOPS",11));header.addView(identity,new LinearLayout.LayoutParams(0,-2,1));Button helpButton=button(t("?  Ayuda","?  Help"),this::help);header.addView(helpButton,new LinearLayout.LayoutParams(dp(68),dp(48)));Button languageButton=button("ES / EN",this::switchLanguage);header.addView(languageButton,new LinearLayout.LayoutParams(dp(68),dp(48)));root.addView(header);
+        FrameLayout stage=new FrameLayout(this);stage.setBackground(new NightGlass.Scene(this));
+        getWindow().setStatusBarColor(NightGlass.NIGHT);getWindow().setNavigationBarColor(NightGlass.NIGHT);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout top=new LinearLayout(this);top.setOrientation(LinearLayout.VERTICAL);top.setPadding(dp(8),dp(8),dp(16),dp(24));top.setBackground(NightGlass.veil(true));root.addView(top);
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);LinearLayout identity=new LinearLayout(this);identity.setOrientation(LinearLayout.VERTICAL);ImageView brand=new ImageView(this);NightGlass.plate(brand);identity.addView(brand,new LinearLayout.LayoutParams(dp(120),dp(56)));identity.addView(text("PEOPLEOPS",NightGlass.LABEL));header.addView(identity,new LinearLayout.LayoutParams(0,-2,1));Button helpButton=button(t("?  Ayuda","?  Help"),this::help);header.addView(helpButton,chip());Button languageButton=button("ES / EN",this::switchLanguage);header.addView(languageButton,chip());LinearLayout.LayoutParams headerSize=new LinearLayout.LayoutParams(-1,-2);headerSize.leftMargin=dp(8);top.addView(header,headerSize);
         LinearLayout navigation=new LinearLayout(this);
         Button search=button(t("Buscar lugar","Search place"),this::searchPlace);ToolGlyph searchIcon=new ToolGlyph("search");searchIcon.setBounds(0,0,dp(20),dp(20));search.setCompoundDrawables(searchIcon,null,null,null);search.setCompoundDrawablePadding(dp(6));navigation.addView(search,toolSize());
-        Button gps=button(t("Mi ubicación","My location"),()->{if(huntPanel==null||huntPanel.getVisibility()!=View.VISIBLE)fieldMap.worldMode();locate();});ToolGlyph gpsIcon=new ToolGlyph("gps");gpsIcon.setBounds(0,0,dp(20),dp(20));gps.setCompoundDrawables(gpsIcon,null,null,null);gps.setCompoundDrawablePadding(dp(6));navigation.addView(gps,toolSize());root.addView(navigation);
+        Button gps=button(t("Mi ubicación","My location"),()->{if(huntPanel==null||huntPanel.getVisibility()!=View.VISIBLE)fieldMap.worldMode();locate();});ToolGlyph gpsIcon=new ToolGlyph("gps");gpsIcon.setBounds(0,0,dp(20),dp(20));gps.setCompoundDrawables(gpsIcon,null,null,null);gps.setCompoundDrawablePadding(dp(6));navigation.addView(gps,toolSize());top.addView(navigation);
         fieldMap=new FieldMap(this,es(),store,this::mapControls);
-        FrameLayout mapFrame=new FrameLayout(this);mapFrame.setBackgroundColor(background);mapFrame.addView(fieldMap,new FrameLayout.LayoutParams(-1,-1));root.addView(mapFrame,new LinearLayout.LayoutParams(-1,0,3));
+        FrameLayout mapFrame=new FrameLayout(this);mapFrame.addView(fieldMap,new FrameLayout.LayoutParams(-1,-1));
+        // The map fills the screen; "window" is the free area between the floating controls.
+        View window=new View(this);mapWindow=window;root.addView(window,new LinearLayout.LayoutParams(-1,0,3));
+        LinearLayout bottom=new LinearLayout(this);bottom.setOrientation(LinearLayout.VERTICAL);bottom.setPadding(dp(8),dp(8),dp(16),dp(16));bottom.setBackground(NightGlass.veil(false));root.addView(bottom);
         LinearLayout zoomTools=new LinearLayout(this);zoomTools.setOrientation(LinearLayout.VERTICAL);
-        Button plus=button("+",()->fieldMap.zoom(1.6));plus.setTextSize(23);plus.setContentDescription(t("Acercar mapa","Zoom in"));zoomTools.addView(plus,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        Button minus=button("−",()->fieldMap.zoom(1/1.6));minus.setTextSize(23);minus.setContentDescription(t("Alejar mapa","Zoom out"));LinearLayout.LayoutParams lower=new LinearLayout.LayoutParams(dp(48),dp(48));lower.topMargin=dp(4);zoomTools.addView(minus,lower);
-        FrameLayout.LayoutParams zoomPos=new FrameLayout.LayoutParams(-2,-2,Gravity.END|Gravity.CENTER_VERTICAL);zoomPos.rightMargin=dp(8);mapFrame.addView(zoomTools,zoomPos);
-        mapStatus=text("© OpenStreetMap contributors · ODbL",10);mapStatus.setContentDescription(t("Licencia de cartografía OpenStreetMap","OpenStreetMap map license"));mapStatus.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.openstreetmap.org/copyright")));}catch(Exception ignored){}});root.addView(mapStatus);
+        Button plus=button("+",()->fieldMap.zoom(1.6));plus.setTextSize(NightGlass.FIGURE);plus.setContentDescription(t("Acercar mapa","Zoom in"));zoomTools.addView(plus,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        Button minus=button("−",()->fieldMap.zoom(1/1.6));minus.setTextSize(NightGlass.FIGURE);minus.setContentDescription(t("Alejar mapa","Zoom out"));LinearLayout.LayoutParams lower=new LinearLayout.LayoutParams(dp(48),dp(48));lower.topMargin=dp(8);zoomTools.addView(minus,lower);
+        FrameLayout.LayoutParams zoomPos=new FrameLayout.LayoutParams(-2,-2,Gravity.END|Gravity.CENTER_VERTICAL);zoomPos.rightMargin=dp(16);mapFrame.addView(zoomTools,zoomPos);
+        mapStatus=text("© OpenStreetMap contributors · ODbL",NightGlass.LABEL);mapStatus.setContentDescription(t("Licencia de cartografía OpenStreetMap","OpenStreetMap map license"));mapStatus.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.openstreetmap.org/copyright")));}catch(Exception ignored){}});mapStatus.setPadding(dp(8),dp(8),0,0);bottom.addView(mapStatus);
         LinearLayout mainTools=new LinearLayout(this);pinButton=fieldButton("mark",t("Marcar","Mark"),this::markPlace);mainTools.addView(pinButton,fieldSize());
         mainTools.addView(fieldButton("share",t("Compartir","Share"),this::shareMarker),fieldSize());
         chatButton=fieldButton("chat",t("Chat","Chat"),this::toggleChat);mainTools.addView(chatButton,fieldSize());
-        torchButton=fieldButton("torch",t("Linterna","Torch"),this::toggleTorch);mainTools.addView(torchButton,fieldSize());root.addView(mainTools);
+        torchButton=fieldButton("torch",t("Linterna","Torch"),this::toggleTorch);mainTools.addView(torchButton,fieldSize());bottom.addView(mainTools);
         LinearLayout mapTools=new LinearLayout(this);
         huntButton=fieldButton("panama",t("Búsqueda del tesoro","Treasure hunt"),this::toggleHunt);
         huntButton.setContentDescription(t("Búsqueda del tesoro AFCIA · BioMuseo","AFCIA treasure hunt · BioMuseo"));mapTools.addView(huntButton,fieldSize());
-        mapTools.addView(fieldButton("clear",t("Borrar marcas","Clear marks"),()->new AlertDialog.Builder(this).setMessage(t("¿Borrar marcas locales?","Clear local markers?")).setPositiveButton(t("Borrar","Clear"),(d,i)->{try{fieldMap.clearPins();}catch(Exception ex){toast(t("No se pudo borrar","Could not clear"));}}).setNegativeButton(t("Cancelar","Cancel"),null).show()),fieldSize());root.addView(mapTools);
+        mapTools.addView(fieldButton("clear",t("Borrar marcas","Clear marks"),()->new AlertDialog.Builder(this).setMessage(t("¿Borrar marcas locales?","Clear local markers?")).setPositiveButton(t("Borrar","Clear"),(d,i)->{try{fieldMap.clearPins();}catch(Exception ex){toast(t("No se pudo borrar","Could not clear"));}}).setNegativeButton(t("Cancelar","Cancel"),null).show()),fieldSize());bottom.addView(mapTools);
         treasure=new TreasurePanel(this,es());
-        huntPanel=new AfciaHuntPanel(this,es(),this::organizerBroadcast,fieldMap,this::locate);huntPanel.setVisibility(View.GONE);root.addView(huntPanel,root.indexOfChild(mapFrame),new LinearLayout.LayoutParams(-1,0,4));
-        huntExitBar=new LinearLayout(this);Button exitGame=button(t("Volver al mapa","Back to map"),this::closeHunt);ToolGlyph backIcon=new ToolGlyph("map");backIcon.setBounds(0,0,dp(22),dp(22));exitGame.setCompoundDrawables(backIcon,null,null,null);exitGame.setCompoundDrawablePadding(dp(6));huntExitBar.addView(exitGame,new LinearLayout.LayoutParams(-1,dp(48)));huntExitBar.setVisibility(View.GONE);root.addView(huntExitBar,root.indexOfChild(huntPanel));
-        huntHiddenViews=new View[]{header,navigation,mapFrame,mapStatus,mainTools,mapTools};
+        huntPanel=new AfciaHuntPanel(this,es(),this::organizerBroadcast,fieldMap,this::locate);huntPanel.setVisibility(View.GONE);root.addView(huntPanel,root.indexOfChild(window),new LinearLayout.LayoutParams(-1,0,4));
+        huntExitBar=new LinearLayout(this);huntExitBar.setPadding(dp(16),dp(16),dp(16),dp(8));Button exitGame=button(t("Volver al mapa","Back to map"),this::closeHunt);ToolGlyph backIcon=new ToolGlyph("map");backIcon.setBounds(0,0,dp(22),dp(22));exitGame.setCompoundDrawables(backIcon,null,null,null);exitGame.setCompoundDrawablePadding(dp(6));huntExitBar.addView(exitGame,new LinearLayout.LayoutParams(-1,dp(48)));huntExitBar.setVisibility(View.GONE);root.addView(huntExitBar,root.indexOfChild(huntPanel));
+        huntHiddenViews=new View[]{top,mapFrame,window,bottom};
         torch=new FieldTorch(this,()->{if(torchButton!=null){boolean signal=torch!=null&&torch.signaling(),on=torch!=null&&torch.on();torchButton.setText(signal?t("Morse activo","Morse active"):on?t("Luz encendida","Light on"):t("Linterna","Torch"));styleButton(torchButton,on||signal);}});
-        chatPanel=new LinearLayout(this);chatPanel.setOrientation(LinearLayout.VERTICAL);root.addView(chatPanel,new LinearLayout.LayoutParams(-1,0,2));chatPanel.setVisibility(View.GONE);
-        notice=text(t("Bluetooth directo · solo equipos emparejados y autorizados. Sin Internet. Prototipo de campo; mantenlo abierto en ambos celulares.","Direct Bluetooth · paired, authorized devices only. No Internet. Field prototype; keep open on both phones."),13);chatPanel.addView(notice);
+        chatPanel=new LinearLayout(this);chatPanel.setOrientation(LinearLayout.VERTICAL);chatPanel.setPadding(dp(16),dp(8),dp(16),dp(16));chatPanel.setBackground(new NightGlass.Scene(this));root.addView(chatPanel,new LinearLayout.LayoutParams(-1,0,3));chatPanel.setVisibility(View.GONE);
+        notice=text(t("Bluetooth directo · solo equipos emparejados y autorizados. Sin Internet. Prototipo de campo; mantenlo abierto en ambos celulares.","Direct Bluetooth · paired, authorized devices only. No Internet. Field prototype; keep open on both phones."),NightGlass.LABEL);pending=text("",NightGlass.FIGURE);pending.setTypeface(Typeface.create("serif",Typeface.NORMAL));pending.setTextColor(NightGlass.INK);chatPanel.addView(pending);
         LinearLayout tools=new LinearLayout(this);
         tools.addView(button(t("Emparejar","Pair"),()->startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))),new LinearLayout.LayoutParams(0,-2,1));
         choose=button(t("Contactos","Contacts"),this::choosePeers);tools.addView(choose,new LinearLayout.LayoutParams(0,-2,1));
         start=button(t("Activar","Start"),this::activate);tools.addView(start,new LinearLayout.LayoutParams(0,-2,1));
         stop=button(t("Detener","Stop"),this::deactivate);tools.addView(stop,new LinearLayout.LayoutParams(0,-2,1));chatPanel.addView(tools);
-        status=text("",14);contacts=text("",13);chatPanel.addView(status);chatPanel.addView(contacts);
+        status=text("",NightGlass.LABEL);contacts=text("",NightGlass.LABEL);chatPanel.addView(status);chatPanel.addView(contacts);chatPanel.addView(notice);
         recipient=new Spinner(this);chatPanel.addView(recipient);recipient.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int i,long id){refreshHistory();}public void onNothingSelected(AdapterView<?> p){}});
-        history=text("",15);history.setTextIsSelectable(true);scroll=new ScrollView(this);scroll.addView(history);chatPanel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        history=text("",NightGlass.BODY);history.setTextIsSelectable(true);scroll=new ScrollView(this);scroll.addView(history);chatPanel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         composer=new EditText(this);composer.setHint(t("Escribir mensaje…","Write message…"));composer.setTextColor(Color.WHITE);composer.setHintTextColor(Color.LTGRAY);composer.setMinLines(1);composer.setMaxLines(3);composer.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(Wire.MAX_TEXT)});chatPanel.addView(composer);
         send=button(t("Enviar por Bluetooth","Send via Bluetooth"),this::enqueue);chatPanel.addView(send);
-        setContentView(root);rebuildRecipients();refresh();ui.post(()->{if(!isFinishing()&&!fieldMap.offline())locate();});
+        stage.addView(mapFrame,new FrameLayout.LayoutParams(-1,-1));stage.addView(root,new FrameLayout.LayoutParams(-1,-1));setContentView(stage);
+        window.addOnLayoutChangeListener((v,l,t0,r,b0,ol,ot,or,ob)->ui.post(()->{
+            // With the chat open the map ends where the free area ends, so its centre stays visible.
+            int hidden=chatPanel.getVisibility()==View.VISIBLE?Math.max(0,stage.getHeight()-window.getBottom()):0;
+            FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)mapFrame.getLayoutParams();if(lp.bottomMargin!=hidden){lp.bottomMargin=hidden;mapFrame.setLayoutParams(lp);}
+            fieldMap.insets(window.getTop(),hidden>0?0:Math.max(0,stage.getHeight()-window.getBottom()));
+        }));rebuildRecipients();refresh();ui.post(()->{if(!isFinishing()&&!fieldMap.offline())locate();});
     }
     List<MapMarker> treasurePlaces(){return fieldMap.localPins();}
     private void savedPlaces(){
@@ -146,7 +155,7 @@ public final class MainActivity extends Activity {
             }).setNegativeButton(t("Cancelar","Cancel"),null).show();
         }).setNegativeButton(t("Cancelar","Cancel"),null).show();
     }
-    private void toggleChat(){boolean open=chatPanel.getVisibility()!=View.VISIBLE;if(open&&huntPanel!=null&&huntPanel.getVisibility()==View.VISIBLE)closeHunt();chatPanel.setVisibility(open?View.VISIBLE:View.GONE);chatButton.setText(open?t("Cerrar chat","Close chat"):t("Chat","Chat"));styleButton(chatButton,open);}
+    private void toggleChat(){boolean open=chatPanel.getVisibility()!=View.VISIBLE;if(open&&huntPanel!=null&&huntPanel.getVisibility()==View.VISIBLE)closeHunt();LinearLayout.LayoutParams free=(LinearLayout.LayoutParams)mapWindow.getLayoutParams();free.weight=open?1:3;mapWindow.setLayoutParams(free);chatPanel.setVisibility(open?View.VISIBLE:View.GONE);chatButton.setText(open?t("Cerrar chat","Close chat"):t("Chat","Chat"));styleButton(chatButton,open);}
     private void toggleHunt(){if(huntPanel.getVisibility()==View.VISIBLE){closeHunt();return;}if(chatPanel.getVisibility()==View.VISIBLE)toggleChat();stopLocation();saveNextFix=false;for(View v:huntHiddenViews)v.setVisibility(View.GONE);fieldMap.mapActive(false);huntExitBar.setVisibility(View.VISIBLE);huntPanel.setVisibility(View.VISIBLE);huntPanel.open();}
     private void closeHunt(){huntPanel.setVisibility(View.GONE);huntPanel.closed();huntExitBar.setVisibility(View.GONE);for(View v:huntHiddenViews)v.setVisibility(View.VISIBLE);fieldMap.mapActive(foreground);}
     @Override public void onBackPressed(){if(huntPanel!=null&&huntPanel.getVisibility()==View.VISIBLE){closeHunt();return;}super.onBackPressed();}
@@ -220,7 +229,7 @@ public final class MainActivity extends Activity {
     }
     private void refresh(){
         if(status==null)return;boolean listening=session!=null&&session.listening();String s=session==null?t("Detenido · cola local","Stopped · local queue"):listening?t("Escuchando por Bluetooth","Bluetooth listening"):session.error().isEmpty()?t("Iniciando…","Starting…"):t("No se pudo escuchar; detener y reintentar","Listener failed; stop and retry");
-        try{s+=" · "+t("Pendientes: ","Pending: ")+store.pendingCount();}catch(Exception e){s+=" · DB";}
+        try{pending.setText(t("Pendientes: ","Pending: ")+store.pendingCount());}catch(Exception e){pending.setText("DB");}
         status.setText(s);StringBuilder c=new StringBuilder();for(var e:selected.entrySet())c.append(session!=null&&session.recentlySeen(e.getKey())?"● ":"○ ").append(name(e.getValue())).append(session!=null&&session.recentlySeen(e.getKey())?t(" · contacto reciente"," · recently reachable"):t(" · sin contacto reciente"," · no recent contact")).append('\n');contacts.setText(c);
         choose.setEnabled(session==null);start.setEnabled(session==null);stop.setEnabled(session!=null);send.setEnabled(!selected.isEmpty());refreshHistory();if(fieldMap!=null)fieldMap.refreshPins();
     }
