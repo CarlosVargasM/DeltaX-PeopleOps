@@ -10,6 +10,33 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
+
+<style id="deltax-territorial-ui-v1">
+@media screen{
+
+/* DeltaX Territorial UI v1 — presentation only, no data or model changes. */
+:root{--dx-focus:#e0b64d;--dx-radius:16px}
+button:not(:disabled),a,input,select,textarea{transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--dx-focus);outline-offset:3px}
+button:disabled{cursor:not-allowed}
+button:not(:disabled):active{filter:brightness(.96)}
+table,.value,.metric strong,.metric b,#tiles strong,.answer{font-variant-numeric:tabular-nums}
+button:not(:disabled):hover{border-color:var(--dx-focus)}
+progress{accent-color:var(--dx-focus)}
+@media(prefers-reduced-motion:reduce){button,a,input,select,textarea{transition:none!important}}
+
+:root{--dx-focus:#d9bd70}
+body{background:radial-gradient(ellipse at 90% 0,#243729,transparent 42%),#0b1518}
+header{border-bottom-color:#526f63}
+main>section:not(.stage),.panels>section,.panel,.metric,.stat,.request{border-radius:16px;background:linear-gradient(150deg,#1a302b,#121f22);border:1px solid #3c5850;box-shadow:0 8px 25px #0003}
+button:not(:disabled),input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{border-radius:9px}
+button[aria-pressed=true],button.active{box-shadow:0 0 0 1px #dfc47755}
+.value,.metric strong,.stat strong{font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+.track{border-radius:8px;overflow:hidden}.track>.bar,.track>.agebar{border-radius:7px}
+@media(prefers-reduced-motion:no-preference){main>section:not(.stage),.panels>section,.metric,.stat{animation:dx-flow-enter .42s ease-out both}@keyframes dx-flow-enter{from{opacity:.2}to{opacity:1}}.track>.bar{transform-origin:left center;animation:dx-bar-enter .62s cubic-bezier(.2,.8,.3,1) both}@keyframes dx-bar-enter{from{transform:scaleX(0)}to{transform:scaleX(1)}}}
+main{width:min(83rem,calc(100% - 2.5rem))}.mast{background:#152b29;gap:10px;flex-wrap:wrap}.workspace{gap:18px}.panel{padding:clamp(16px,3vw,26px)}.intro .privacy{border-left-color:#d7b961}.summary{font-variant-numeric:tabular-nums}.primary{background:#dfc16d;color:#16251b;border-color:#dfc16d}@media(max-width:700px){main{width:calc(100% - 1.5rem);margin:1.25rem auto}.workspace{grid-template-columns:1fr}}
+}
+</style>
 </head>
 <body>
   <header class="mast">
